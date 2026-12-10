@@ -1,27 +1,33 @@
 package com.nick.rachao.model
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+
+/** Posição do jogador em quadra. */
+@Serializable
+enum class Posicao { ARMADOR, ALA, PIVO }
 
 /**
- * REQUISITO: modelo imutável com data class (só val).
- * REQUISITO: valor opcional -> apelido: String? (tratado com ?.let / ?: / isVisible nas telas).
- * @Parcelize permite enviar o jogador por Intent com putExtra.
+ * Jogador (imutável). @Serializable: é salvo como JSON (perfil) e lido do JSON das quadras.
+ * REQUISITO (opcionais): apelido é String? — quando não existe, fica null.
  */
-@Parcelize
+@Serializable
 data class Jogador(
     val id: Int,
     val nome: String,
-    val apelido: String?,
+    val apelido: String? = null,
     val posicao: Posicao,
     val nivel: Int
-) : Parcelable {
-
+) {
     /** Nome exibido na quadra: apelido se existir, senão o nome (operador Elvis ?:). */
     val nomeDeQuadra: String get() = apelido ?: nome
 
+    /** Inicial para o avatar; "?" se o nome estiver vazio (firstOrNull devolve Char?). */
+    val inicial: String get() = nome.firstOrNull()?.uppercase() ?: "?"
+
     companion object {
-        /** Id reservado para o usuário do app (os mocks usam ids a partir de 1). */
+        /** Id reservado para o usuário do app (os jogadores do JSON usam ids a partir de 1). */
         const val ID_USUARIO = 0
+        const val NIVEL_MINIMO = 1
+        const val NIVEL_MAXIMO = 5
     }
 }

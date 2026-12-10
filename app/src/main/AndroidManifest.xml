@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
+        android:name=".RachaoApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -11,9 +12,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Rachao">
 
-        <!-- Tela 1 (launcher) -->
+        <!-- Única Activity do app: todas as telas são Compose, navegadas com Navigation 3 -->
         <activity
-            android:name=".ui.perfil.PerfilActivity"
+            android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -22,17 +23,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Telas 2, 3 e 4: abertas apenas por Intent explícita -->
-        <activity
-            android:name=".ui.quadras.QuadrasActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.detalhe.QuadraDetalheActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.placar.PlacarActivity"
-            android:exported="false" />
     </application>
 
 </manifest>

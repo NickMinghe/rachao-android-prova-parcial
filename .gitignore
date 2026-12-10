@@ -11,3 +11,9 @@ captures/
 .externalNativeBuild/
 .cxx/
 .DS_Store
+
+# Dados sensíveis (chaves de API, senhas): NUNCA versionar
+secrets.properties
+*.jks
+*.keystore
+.env

@@ -1,19 +1,25 @@
 package com.nick.rachao.model
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+
+/** Qual time (cor) — o nome e a cor exibidos vêm de strings.xml / do tema Compose. */
+@Serializable
+enum class Lado { LARANJA, AZUL }
 
 /**
- * REQUISITO: data class imutável. Somar pontos = time.copy(pontos = time.pontos + n).
- * @param cor cor em hexadecimal (#AARRGGBB), gerada a partir de colors.xml.
+ * Time imutável. Somar pontos = time.copy(pontos = time.pontos + n).
+ * @Serializable porque os times sorteados viajam dentro da chave de navegação do placar.
  */
-@Parcelize
+@Serializable
 data class Time(
-    val nome: String,
-    val cor: String,
+    val lado: Lado,
     val jogadores: List<Jogador>,
     val pontos: Int = 0
-) : Parcelable {
+) {
     val nivelMedio: Double
         get() = if (jogadores.isEmpty()) 0.0 else jogadores.map { it.nivel }.average()
 }
+
+/** Uma cesta do histórico do placar. */
+@Serializable
+data class Cesta(val lado: Lado, val pontos: Int)

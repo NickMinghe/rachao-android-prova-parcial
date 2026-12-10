@@ -1,12 +1,14 @@
 package com.nick.rachao.model
 
-import androidx.annotation.DrawableRes
+/** Tipo da quadra, usado nos chips de filtro da tela de quadras. */
+@kotlinx.serialization.Serializable
+enum class TipoQuadra { COBERTA, AO_AR_LIVRE }
 
 /**
- * REQUISITO: modelo imutável (só val) com opcionais:
+ * Quadra já "montada" para a interface (com a lista de jogadores confirmados).
+ * REQUISITO (opcionais):
  *  - temIluminacao: Boolean? -> null = "Não informado"
- *  - regrasDaCasa: String?   -> null = bloco escondido (isVisible)
- * Para entrar/sair do racha usamos copy(confirmados = ...) — nunca mutamos o objeto.
+ *  - regrasDaCasa: String?   -> null = o bloco "Regras da casa" não aparece
  */
 data class Quadra(
     val id: Int,
@@ -19,8 +21,9 @@ data class Quadra(
     val rolandoAgora: Boolean,
     val vagas: Int,
     val confirmados: List<Jogador>,
-    @param:DrawableRes val fotoRes: Int
+    val foto: Int
 ) {
     val vagasRestantes: Int get() = (vagas - confirmados.size).coerceAtLeast(0)
     val lotada: Boolean get() = confirmados.size >= vagas
+    val usuarioConfirmado: Boolean get() = confirmados.any { it.id == Jogador.ID_USUARIO }
 }

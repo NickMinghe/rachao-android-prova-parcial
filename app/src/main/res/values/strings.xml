@@ -92,8 +92,25 @@
     <string name="historico_vazio">Nenhuma cesta ainda. Bola ao alto!</string>
     <string name="historico_item">+%1$d %2$s</string>
     <string name="elenco_titulo">Elencos</string>
-    <string name="ponto_1">+1</string>
-    <string name="ponto_2">+2</string>
-    <string name="ponto_3">+3</string>
     <string name="cd_desfazer">Desfazer última cesta do time</string>
+    <!-- Estados assíncronos e novidades da versão Compose -->
+    <string name="tentar_de_novo">Tentar de novo</string>
+    <string name="carregando_perfil">Carregando seu perfil…</string>
+    <string name="perfil_bem_vindo_de_volta">Bem-vindo de volta! Confira seu perfil</string>
+    <string name="erro_salvar_perfil">Não deu pra salvar o perfil. Tente de novo.</string>
+    <string name="cd_nivel">Nível %1$d</string>
+    <string name="cd_menu">Mais opções</string>
+    <string name="menu_editar_perfil">Editar perfil</string>
+    <string name="menu_recarregar">Recarregar</string>
+    <string name="menu_simular_falha">Simular falha de conexão</string>
+    <string name="carregando_quadras">Procurando quadras perto de você…</string>
+    <string name="carregando_quadra">Carregando a quadra…</string>
+    <string name="erro_quadras_titulo">Sem conexão com a quadra</string>
+    <string name="erro_quadras_mensagem">Não foi possível carregar as quadras. Verifique a conexão e tente de novo.</string>
+    <string name="erro_atualizar">Falha ao atualizar. Mostrando a última lista carregada.</string>
+    <string name="erro_participacao">Não deu pra confirmar agora. Tente de novo.</string>
+    <string name="ver_todas">Ver todas as quadras</string>
+    <string name="saudacao_sem_nome">E aí! 🏀</string>
+    <string name="selo_voce_vai">✔ Você vai</string>
+    <string name="ninguem_confirmado">Ninguém confirmado ainda. Seja o primeiro!</string>
 </resources>
