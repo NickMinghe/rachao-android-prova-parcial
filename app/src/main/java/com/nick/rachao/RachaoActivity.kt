@@ -5,14 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.nick.rachao.navegacao.RachaoNavDisplay
-import com.nick.rachao.ui.theme.RachaoTheme
+import com.nick.rachao.navegacao.RachaoNavegacao
+import com.nick.rachao.ui.theme.RachaoTema
 
 /**
  * REQUISITO: uma ÚNICA Activity. Todas as telas são funções @Composable,
- * trocadas pelo NavDisplay do Navigation 3 (ver navegacao/RachaoNavDisplay.kt).
+ * trocadas pelo NavDisplay do Navigation 3 (ver navegacao/RachaoNavegacao.kt).
  */
-class MainActivity : ComponentActivity() {
+class RachaoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -21,8 +21,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val repositorio = (application as RachaoApplication).repositorio
         setContent {
-            RachaoTheme {
-                RachaoNavDisplay(repositorio = repositorio)
+            RachaoTema {
+                RachaoNavegacao(repositorio = repositorio)
             }
         }
     }

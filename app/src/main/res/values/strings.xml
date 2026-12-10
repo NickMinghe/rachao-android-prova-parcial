@@ -47,7 +47,10 @@
     </plurals>
     <string name="lista_vazia">Nenhuma quadra nesse filtro</string>
     <string name="selo_rolando">🔥 Rolando agora</string>
-    <string name="jogadores_contagem">%1$d/%2$d jogadores</string>
+    <plurals name="jogadores_contagem">
+        <item quantity="one">%1$d/%2$d jogador</item>
+        <item quantity="other">%1$d/%2$d jogadores</item>
+    </plurals>
 
     <!-- Tela 3: Detalhe -->
     <string name="detalhe_titulo">Detalhes da quadra</string>
@@ -112,5 +115,8 @@
     <string name="ver_todas">Ver todas as quadras</string>
     <string name="saudacao_sem_nome">E aí! 🏀</string>
     <string name="selo_voce_vai">✔ Você vai</string>
+    <string name="carregando_placar">Preparando o placar…</string>
+    <string name="erro_placar_mensagem">Não foi possível carregar os times. Tente de novo.</string>
+    <string name="placar_sem_sorteio">Ainda não há times sorteados para essa quadra.</string>
     <string name="ninguem_confirmado">Ninguém confirmado ainda. Seja o primeiro!</string>
 </resources>

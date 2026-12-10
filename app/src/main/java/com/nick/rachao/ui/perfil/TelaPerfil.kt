@@ -61,9 +61,9 @@ import com.nick.rachao.ui.theme.Cores
 
 /** TELA 1: o jogador monta (ou edita) o perfil e vai para a lista de quadras. */
 @Composable
-fun PerfilScreen(viewModel: PerfilViewModel, aoContinuar: () -> Unit) {
+fun TelaPerfil(viewModel: PerfilViewModel, aoContinuar: () -> Unit) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val avisos = remember { SnackbarHostState() }
     val mensagemErro = stringResource(R.string.erro_salvar_perfil)
     var giroBola by remember { mutableFloatStateOf(0f) }
     val rotacao by animateFloatAsState(giroBola, tween(500), label = "giroBola")
@@ -78,14 +78,15 @@ fun PerfilScreen(viewModel: PerfilViewModel, aoContinuar: () -> Unit) {
     // Feedback do estado de erro ao salvar
     LaunchedEffect(estado.erroAoSalvar) {
         if (estado.erroAoSalvar) {
-            snackbar.showSnackbar(mensagemErro)
+            avisos.showSnackbar(mensagemErro)
             viewModel.erroExibido()
         }
     }
 
     Scaffold(
         containerColor = Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbar) },
+        contentColor = Cores.TextoPrimario,
+        snackbarHost = { SnackbarHost(avisos) },
         modifier = Modifier.fundoQuadra()
     ) { padding ->
         if (estado.carregando) {

@@ -1,16 +1,9 @@
 package com.nick.rachao.model
 
-import kotlinx.serialization.Serializable
-
 /** Qual time (cor) — o nome e a cor exibidos vêm de strings.xml / do tema Compose. */
-@Serializable
 enum class Lado { LARANJA, AZUL }
 
-/**
- * Time imutável. Somar pontos = time.copy(pontos = time.pontos + n).
- * @Serializable porque os times sorteados viajam dentro da chave de navegação do placar.
- */
-@Serializable
+/** Time imutável. Somar pontos = time.copy(pontos = time.pontos + n). */
 data class Time(
     val lado: Lado,
     val jogadores: List<Jogador>,
@@ -21,5 +14,12 @@ data class Time(
 }
 
 /** Uma cesta do histórico do placar. */
-@Serializable
 data class Cesta(val lado: Lado, val pontos: Int)
+
+/** Times sorteados para uma quadra (lidos do repositório pela tela do placar). */
+data class Partida(
+    val quadraId: Int,
+    val nomeQuadra: String,
+    val laranja: Time,
+    val azul: Time
+)

@@ -103,6 +103,6 @@ val EstiloSecao = TextStyle(
 )
 
 @Composable
-fun RachaoTheme(conteudo: @Composable () -> Unit) {
+fun RachaoTema(conteudo: @Composable () -> Unit) {
     MaterialTheme(colorScheme = esquema, typography = tipografia, content = conteudo)
 }

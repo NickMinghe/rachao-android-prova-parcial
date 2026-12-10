@@ -72,27 +72,28 @@ import com.nick.rachao.ui.theme.Cores
 /** TELA 2: lista de quadras com filtro, puxar-para-atualizar e todos os estados da carga. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuadrasScreen(
+fun TelaQuadras(
     viewModel: QuadrasViewModel,
     aoAbrirQuadra: (Int) -> Unit,
     aoEditarPerfil: () -> Unit
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val avisos = remember { SnackbarHostState() }
     val mensagemFalha = stringResource(R.string.erro_atualizar)
     var menuAberto by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(estado.erroAoAtualizar) {
         if (estado.erroAoAtualizar) {
-            snackbar.showSnackbar(mensagemFalha)
+            avisos.showSnackbar(mensagemFalha)
             viewModel.erroDeAtualizacaoExibido()
         }
     }
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = Cores.TextoPrimario,
         modifier = Modifier.fundoQuadra(),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(avisos) },
         topBar = {
             BarraSuperior(
                 titulo = stringResource(R.string.quadras_titulo),
@@ -108,7 +109,7 @@ fun QuadrasScreen(
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.menu_recarregar)) },
-                            onClick = { menuAberto = false; viewModel.atualizar() }
+                            onClick = { menuAberto = false; viewModel.recarregar() }
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.menu_simular_falha)) },
@@ -153,7 +154,7 @@ fun QuadrasScreen(
 }
 
 @Composable
-private fun Cabecalho(estado: QuadrasUiState) {
+private fun Cabecalho(estado: EstadoQuadras) {
     Column(Modifier.padding(horizontal = 20.dp)) {
         // REQUISITO (opcionais): perfil é Jogador? e apelido é String? -> ?. e ?:
         val nome = estado.perfil?.nomeDeQuadra
@@ -213,13 +214,13 @@ private fun ListaQuadras(conteudo: ConteudoQuadras.Sucesso, aoAbrirQuadra: (Int)
         modifier = Modifier.fillMaxSize()
     ) {
         items(conteudo.quadras, key = { it.id }) { quadra ->
-            CardQuadra(quadra, aoClicar = { aoAbrirQuadra(quadra.id) })
+            CartaoQuadra(quadra, aoClicar = { aoAbrirQuadra(quadra.id) })
         }
     }
 }
 
 @Composable
-private fun CardQuadra(quadra: Quadra, aoClicar: () -> Unit) {
+private fun CartaoQuadra(quadra: Quadra, aoClicar: () -> Unit) {
     Card(
         onClick = aoClicar,
         shape = RoundedCornerShape(20.dp),
@@ -284,7 +285,7 @@ private fun CardQuadra(quadra: Quadra, aoClicar: () -> Unit) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    stringResource(R.string.jogadores_contagem, quadra.confirmados.size, quadra.vagas),
+                    pluralStringResource(R.plurals.jogadores_contagem, quadra.vagas, quadra.confirmados.size, quadra.vagas),
                     style = MaterialTheme.typography.labelLarge
                 )
             }

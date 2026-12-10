@@ -2,7 +2,7 @@ package com.nick.rachao.ui.perfil
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nick.rachao.data.RachaoRepository
+import com.nick.rachao.data.RachaoRepositorio
 import com.nick.rachao.model.Jogador
 import com.nick.rachao.model.Posicao
 import kotlinx.coroutines.channels.Channel
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Estado da tela de perfil (imutável: cada mudança gera um copy()). */
-data class PerfilUiState(
+data class EstadoPerfil(
     val carregando: Boolean = true,
     val nome: String = "",
     val apelido: String = "",
@@ -31,10 +31,10 @@ data class PerfilUiState(
  * REQUISITO (ViewModel): guarda o estado da tela e responde às ações do usuário.
  * A tela só lê [estado] e chama as funções públicas — não tem lógica própria.
  */
-class PerfilViewModel(private val repositorio: RachaoRepository) : ViewModel() {
+class PerfilViewModel(private val repositorio: RachaoRepositorio) : ViewModel() {
 
-    private val _estado = MutableStateFlow(PerfilUiState())
-    val estado: StateFlow<PerfilUiState> = _estado.asStateFlow()
+    private val _estado = MutableStateFlow(EstadoPerfil())
+    val estado: StateFlow<EstadoPerfil> = _estado.asStateFlow()
 
     /** Eventos de uma só vez (navegar) — Channel para não repetir após rotação. */
     private val _eventos = Channel<Unit>(Channel.BUFFERED)

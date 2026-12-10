@@ -35,45 +35,58 @@ Pela linha de comando:
 
 | # | Tela | Arquivos | O que faz |
 |---|------|----------|-----------|
-| 1 | Perfil | `ui/perfil/PerfilScreen.kt` + `PerfilViewModel.kt` | Nome (obrigatório, com validação), apelido opcional, posição e nível 1–5. O perfil é salvo no aparelho e pré-preenchido ao reabrir o app. |
-| 2 | Quadras | `ui/quadras/QuadrasScreen.kt` + `QuadrasViewModel.kt` | Saudação com apelido (ou nome), filtros (Todas / Cobertas / Ao ar livre), lista de quadras, puxar para atualizar e menu com "Simular falha de conexão". |
-| 3 | Detalhe | `ui/detalhe/DetalheScreen.kt` + `DetalheViewModel.kt` | Informações da quadra, regras da casa (quando existem), confirmados, vagas, entrar/sair do racha (salvo no aparelho) e "Sortear times" a partir de 6 confirmados. |
-| 4 | Placar | `ui/placar/PlacarScreen.kt` + `PlacarViewModel.kt` | Placar Laranja × Azul até 21, +1/+2/+3 e desfazer por time, histórico, banner de vencedor, elencos e "Nova partida". |
+| 1 | Perfil | `ui/perfil/TelaPerfil.kt` + `PerfilViewModel.kt` | Nome (obrigatório, com validação), apelido opcional, posição e nível 1–5. O perfil é salvo no aparelho e pré-preenchido ao reabrir o app. |
+| 2 | Quadras | `ui/quadras/TelaQuadras.kt` + `QuadrasViewModel.kt` | Saudação com apelido (ou nome), filtros (Todas / Cobertas / Ao ar livre), lista de quadras, puxar para atualizar e menu com "Simular falha de conexão". |
+| 3 | Detalhe | `ui/detalhe/TelaDetalhe.kt` + `DetalheViewModel.kt` | Informações da quadra, regras da casa (quando existem), confirmados, vagas, entrar/sair do racha (salvo no aparelho) e "Sortear times" a partir de 6 confirmados. |
+| 4 | Placar | `ui/placar/TelaPlacar.kt` + `PlacarViewModel.kt` | Recebe só o id da quadra e lê os times sorteados. Placar Laranja × Azul até 21, +1/+2/+3 e desfazer por time, histórico, banner de vencedor, elencos e "Nova partida". |
 
 ## Onde cada requisito foi atendido
 
 - **Telas em Jetpack Compose, sem XML de layout** — não existe `res/layout`. Os únicos XML restantes são recursos (strings, cores, ícones vetoriais, manifest).
 - **LazyColumn / LazyRow** — `LazyColumn` na lista de quadras, nos confirmados (detalhe) e no placar; `LazyRow` nos chips de filtro.
 - **ViewModel** — um por tela. Cada um expõe um `StateFlow` com o estado imutável da tela (`collectAsStateWithLifecycle`) e funções para as ações do usuário. Eventos únicos (navegar, snackbar) usam `Channel`.
-- **Coroutines** — `data/RachaoRepository.kt`: leitura do catálogo `assets/quadras.json`, leitura/gravação do perfil e das participações com `suspend` + `withContext(Dispatchers.IO)` (há um `delay` simulando a latência de rede). Os ViewModels chamam tudo em `viewModelScope.launch`; o sorteio roda em `Dispatchers.Default`.
+- **Coroutines** — `data/RachaoRepositorio.kt`: leitura do catálogo `assets/quadras.json`, leitura/gravação do perfil, das participações e do sorteio com `suspend` + `withContext(Dispatchers.IO)` (há um `delay` simulando a latência de rede). Os ViewModels chamam tudo em `viewModelScope.launch`; o sorteio roda em `Dispatchers.Default`.
 - **Feedback dos estados assíncronos**
   - Quadras: `Carregando` (spinner), `Erro` (mensagem + "Tentar de novo"), `Vazio` (filtro sem quadras + "Ver todas"), `Sucesso` (lista); falha ao atualizar → snackbar mantendo a lista.
-  - Detalhe: `Carregando`, `Erro`, `NaoEncontrada`, `Sucesso`; o botão entrar/sair mostra progresso e snackbar de sucesso ou erro.
+  - Detalhe: `Carregando`, `Erro`, `NaoEncontrada`, `Sucesso`; os botões entrar/sair e sortear mostram progresso e aviso de sucesso ou erro.
+  - Placar: `Carregando`, `Erro`, `SemSorteio`, `EmAndamento`.
   - Perfil: carregando o perfil salvo, botão com progresso ao salvar, snackbar em caso de erro.
-  - **Para ver o estado de erro:** na tela de Quadras, abra o menu ⋮ e marque **"Simular falha de conexão"**, depois puxe a lista para atualizar (ou entre/saia de um racha).
-- **Navigation 3 em uma única Activity** — `MainActivity` é a única Activity. `navegacao/Rotas.kt` define as chaves (`NavKey` `@Serializable`) e `navegacao/RachaoNavDisplay.kt` usa `rememberNavBackStack` + `NavDisplay` + `entryProvider`. Com `rememberViewModelStoreNavEntryDecorator`, cada tela tem seu ViewModel, destruído quando sai da pilha.
-- **Opcionais (`String?`, `Boolean?`, `Int?`…)** — `Jogador.apelido: String?` (`?:`, `?.let`, `orEmpty()`), `Quadra.temIluminacao: Boolean?` (Sim / Não / Não informado), `Quadra.regrasDaCasa: String?`, `RotaPlacar.nomeQuadra: String?`, `PlacarUiState.vencedor: Time?`, `perfil: Jogador?`, `firstOrNull` para quadra inexistente.
-- **kotlinx.serialization** — `assets/quadras.json` é desserializado em `CatalogoDto` (campos opcionais com padrão `null`, `ignoreUnknownKeys`); perfil + participações são serializados em JSON (`DadosUsuario`) e salvos em `SharedPreferences`; as rotas de navegação (inclusive os times do placar) são `@Serializable`.
+  - **Para ver os estados de erro:** na tela de Quadras, abra o menu ⋮ e marque **"Simular falha de conexão"**. Depois:
+    - menu ⋮ › **Recarregar** → loading em tela cheia e depois a tela de erro com "Tentar de novo";
+    - puxar a lista para baixo → a lista continua na tela e aparece um aviso de falha;
+    - entrar/sair de um racha → aviso de falha.
+    
+    Desmarque a opção e toque em "Tentar de novo" para voltar ao normal.
+- **Navigation 3 em uma única Activity** — `RachaoActivity` é a única Activity. `navegacao/Rotas.kt` define as chaves (`NavKey` `@Serializable`) e `navegacao/RachaoNavegacao.kt` usa `rememberNavBackStack` + `NavDisplay` + `entryProvider`. Com `rememberViewModelStoreNavEntryDecorator`, cada tela tem seu ViewModel, destruído quando sai da pilha.
+- **Opcionais (`String?`, `Boolean?`, `Int?`…)** — `Jogador.apelido: String?` (`?:`, `?.let`, `orEmpty()`), `Quadra.temIluminacao: Boolean?` (Sim / Não / Não informado), `Quadra.regrasDaCasa: String?`, `Placar.vencedor: Time?`, `perfil: Jogador?`, `quadras[id]` devolvendo `Quadra?` para id inexistente, `JogadorJson.paraDominio(): Jogador?` para valores inválidos no JSON.
+- **kotlinx.serialization** — `assets/quadras.json` é desserializado em `CatalogoJson` (campos opcionais com padrão `null`, `ignoreUnknownKeys`); perfil, participações e sorteios são serializados em JSON (`DadosUsuarioJson`) e salvos em `SharedPreferences`; as rotas de navegação são `@Serializable`.
 - **Dados sensíveis** — o app não usa chaves nem senhas; `secrets.properties`, keystores e `.env` estão no `.gitignore`. O app **não escreve nada no Logcat** (nenhum `Log`/`println`) e mensagens técnicas de exceção não são exibidas nem registradas.
 
 ## Arquitetura
 
 ```
 app/src/main/java/com/nick/rachao/
-├── MainActivity.kt          única Activity (setContent + tema)
+├── RachaoActivity.kt        única Activity (setContent + tema)
 ├── RachaoApplication.kt     cria o repositório (injeção de dependência manual)
-├── navegacao/               Rotas (NavKey) e RachaoNavDisplay (Navigation 3)
-├── data/                    RachaoRepository, DTOs do JSON e montagem das quadras
-├── model/                   Jogador, Quadra, Time, Cesta, Posicao, TipoQuadra, Lado
+├── navegacao/               Rotas (NavKey) e RachaoNavegacao (Navigation 3)
+├── data/                    RachaoRepositorio e ModelosJson (formato do JSON + conversão para o domínio)
+├── model/                   domínio: Jogador, Quadra, Time, Cesta, Partida, Posicao, TipoQuadra, Lado
 ├── ui/
 │   ├── theme/               cores, tipografia e fonte do placar
 │   ├── componentes/         barra superior, selos, item de jogador, estados (loading/erro/vazio)
-│   ├── perfil/  quadras/  detalhe/  placar/   (Screen + ViewModel de cada tela)
+│   ├── perfil/  quadras/  detalhe/  placar/   (Tela + ViewModel de cada tela)
 └── util/Sorteio.kt          sorteio de times equilibrados ("draft em cobra")
 ```
 
 Fluxo de dados: **Tela (Compose)** → chama função do **ViewModel** → **Repositório** (coroutines, JSON) → `StateFlow` → a tela recompõe com o novo estado.
 
+Decisões de projeto:
+
+- **Camadas separadas:** os modelos `*Json` (camada de dados) só existem dentro de `data/`; o resto do app usa os modelos de domínio de `model/`, que não dependem de JSON.
+- **Mínimo de dados entre telas:** as rotas levam só ids (`RotaDetalhe(quadraId)`, `RotaPlacar(quadraId)`). O sorteio é salvo no repositório e o placar o busca pelo id da quadra.
+- **Buscas em O(1):** jogadores e quadras ficam em `Map` indexado por id (`mapearJogadoresPorId`, `montarQuadras`), em vez de procurar na lista a cada acesso.
+- **Nomes em português:** classes, funções e variáveis seguem camelCase em português; ficam em inglês só os nomes exigidos pelo Android/Compose (`onCreate`, `modifier`, sufixos `Activity`/`ViewModel`). Os recursos em `res/` usam snake_case.
+
 ## Testes
 
-`app/src/test/` tem testes unitários da desserialização do JSON (incluindo opcionais e dado corrompido), do salvamento do perfil, do cache, da falha simulada, do sorteio e das regras do placar.
+`app/src/test/` tem testes unitários da desserialização do JSON (opcionais, valores inválidos e dado corrompido), do salvamento do perfil e do sorteio, do cache, da falha simulada, do sorteio equilibrado e do `PlacarViewModel` (estados e regras do jogo).

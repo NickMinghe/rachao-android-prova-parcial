@@ -14,7 +14,7 @@
 
         <!-- Única Activity do app: todas as telas são Compose, navegadas com Navigation 3 -->
         <activity
-            android:name=".MainActivity"
+            android:name=".RachaoActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -1,7 +1,9 @@
 package com.nick.rachao.data
 
 import com.nick.rachao.model.Jogador
+import com.nick.rachao.model.Partida
 import com.nick.rachao.model.Quadra
+import com.nick.rachao.model.Time
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -10,8 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -39,11 +41,12 @@ interface Armazenamento {
  * latência de rede, para que os estados de carregamento apareçam na tela.
  *
  * REQUISITO (kotlinx.serialization): o catálogo é DESSERIALIZADO de JSON e os dados do
- * usuário (perfil + participações) são SERIALIZADOS em JSON antes de serem salvos.
+ * usuário (perfil, participações e sorteios) são SERIALIZADOS em JSON antes de serem salvos.
  *
+ * Os modelos JSON ficam só aqui dentro: para fora saem apenas modelos de domínio.
  * Nenhum dado do usuário é escrito em log (Logcat).
  */
-class RachaoRepository(
+class RachaoRepositorio(
     private val fonte: FonteDeQuadras,
     private val armazenamento: Armazenamento,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -58,19 +61,29 @@ class RachaoRepository(
     private val mutex = Mutex()
     private var usuarioCarregado = false
 
-    private val catalogo = MutableStateFlow<CatalogoDto?>(null)
-    private val usuario = MutableStateFlow(DadosUsuario())
+    private val catalogo = MutableStateFlow<CatalogoJson?>(null)
+    private val usuario = MutableStateFlow(DadosUsuarioJson())
 
     /** Liga/desliga uma falha de conexão simulada (para demonstrar o estado de erro). */
     private val _simularFalha = MutableStateFlow(false)
     val simularFalha: StateFlow<Boolean> = _simularFalha.asStateFlow()
 
     /** Perfil salvo (null enquanto o usuário não criou o perfil). */
-    val perfil: Flow<Jogador?> = usuario.map { it.perfil }
+    val perfil: Flow<Jogador?> = usuario.map { it.perfil?.paraDominio() }.distinctUntilChanged()
 
-    /** Quadras prontas para exibir: null enquanto o catálogo ainda não foi carregado. */
-    val quadras: Flow<List<Quadra>?> = combine(catalogo, usuario) { cat, dados ->
+    /** Quadras indexadas por id (busca O(1)); null enquanto o catálogo não foi carregado. */
+    val quadras: Flow<Map<Int, Quadra>?> = combine(catalogo, usuario) { cat, dados ->
         cat?.let { montarQuadras(it, dados) }
+    }
+
+    /** Partida sorteada de uma quadra (null se o catálogo não carregou ou não há sorteio). */
+    fun partida(quadraId: Int): Flow<Partida?> = combine(catalogo, usuario) { cat, dados ->
+        cat?.let { montarPartida(quadraId, montarQuadras(it, dados), it, dados) }
+    }
+
+    /** Esquece o catálogo em memória: a próxima carga lê tudo de novo (mostra o loading). */
+    fun descartarCatalogo() {
+        catalogo.value = null
     }
 
     fun alterarSimulacaoDeFalha(ativa: Boolean) {
@@ -80,17 +93,12 @@ class RachaoRepository(
     /** Lê o perfil salvo no aparelho (ou null se ainda não existe). */
     suspend fun carregarPerfil(): Jogador? {
         garantirUsuarioCarregado()
-        return usuario.value.perfil
+        return usuario.value.perfil?.paraDominio()
     }
 
     suspend fun salvarPerfil(jogador: Jogador) {
-        garantirUsuarioCarregado()
-        withContext(dispatcher) {
-            delay(atrasoAcaoMs)
-            val novos = usuario.value.copy(perfil = jogador.copy(id = Jogador.ID_USUARIO))
-            armazenamento.gravar(json.encodeToString(DadosUsuario.serializer(), novos))
-            usuario.value = novos
-        }
+        val perfilJson = jogador.copy(id = Jogador.ID_USUARIO).paraJson()
+        salvarUsuario { it.copy(perfil = perfilJson) }
     }
 
     /**
@@ -105,23 +113,41 @@ class RachaoRepository(
             delay(atrasoRedeMs)
             if (_simularFalha.value) throw IOException("Falha de conexão simulada")
             val texto = fonte.lerJson()
-            catalogo.value = json.decodeFromString(CatalogoDto.serializer(), texto)
+            catalogo.value = json.decodeFromString(CatalogoJson.serializer(), texto)
         }
     }
 
     /** Entra (ou sai) do racha de uma quadra e salva a escolha no aparelho. */
     suspend fun alterarParticipacao(quadraId: Int, entrar: Boolean) {
-        garantirUsuarioCarregado()
-        withContext(dispatcher) {
-            delay(atrasoAcaoMs)
-            if (_simularFalha.value) throw IOException("Falha de conexão simulada")
-            val atual = usuario.value
-            val novos = atual.copy(
+        salvarUsuario(podeFalhar = true) { atual ->
+            atual.copy(
                 participacoes = if (entrar) atual.participacoes + quadraId
                 else atual.participacoes - quadraId
             )
-            armazenamento.gravar(json.encodeToString(DadosUsuario.serializer(), novos))
-            usuario.update { novos }
+        }
+    }
+
+    /** Guarda só os ids dos times sorteados: a tela do placar recebe apenas o id da quadra. */
+    suspend fun salvarSorteio(quadraId: Int, laranja: Time, azul: Time) {
+        val sorteio = SorteioJson(
+            idsLaranja = laranja.jogadores.map { it.id },
+            idsAzul = azul.jogadores.map { it.id }
+        )
+        salvarUsuario { it.copy(sorteios = it.sorteios + (quadraId to sorteio)) }
+    }
+
+    /** Aplica uma mudança nos dados do usuário, serializa em JSON e grava no aparelho. */
+    private suspend fun salvarUsuario(
+        podeFalhar: Boolean = false,
+        mudanca: (DadosUsuarioJson) -> DadosUsuarioJson
+    ) {
+        garantirUsuarioCarregado()
+        withContext(dispatcher) {
+            delay(atrasoAcaoMs)
+            if (podeFalhar && _simularFalha.value) throw IOException("Falha de conexão simulada")
+            val novos = mudanca(usuario.value)
+            armazenamento.gravar(json.encodeToString(DadosUsuarioJson.serializer(), novos))
+            usuario.value = novos
         }
     }
 
@@ -132,14 +158,14 @@ class RachaoRepository(
             usuario.value = withContext(dispatcher) {
                 val salvo = armazenamento.ler()
                 if (salvo == null) {
-                    DadosUsuario()
+                    DadosUsuarioJson()
                 } else {
                     try {
-                        json.decodeFromString(DadosUsuario.serializer(), salvo)
+                        json.decodeFromString(DadosUsuarioJson.serializer(), salvo)
                     } catch (_: SerializationException) {
-                        DadosUsuario() // dado corrompido: começa do zero em vez de travar
+                        DadosUsuarioJson() // dado corrompido: começa do zero em vez de travar
                     } catch (_: IllegalArgumentException) {
-                        DadosUsuario()
+                        DadosUsuarioJson()
                     }
                 }
             }

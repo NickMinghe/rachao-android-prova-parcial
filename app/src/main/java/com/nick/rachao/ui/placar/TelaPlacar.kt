@@ -48,6 +48,9 @@ import com.nick.rachao.R
 import com.nick.rachao.model.Lado
 import com.nick.rachao.model.Time
 import com.nick.rachao.ui.componentes.BarraSuperior
+import com.nick.rachao.ui.componentes.EstadoCarregando
+import com.nick.rachao.ui.componentes.EstadoErro
+import com.nick.rachao.ui.componentes.EstadoVazio
 import com.nick.rachao.ui.componentes.ItemJogador
 import com.nick.rachao.ui.componentes.TituloSecao
 import com.nick.rachao.ui.componentes.fundoQuadra
@@ -67,71 +70,106 @@ private fun Lado.nome(): String = stringResource(
 
 /** TELA 4: placar ao vivo, jogo até 21. */
 @Composable
-fun PlacarScreen(viewModel: PlacarViewModel, nomeQuadra: String?, aoVoltar: () -> Unit) {
+fun TelaPlacar(viewModel: PlacarViewModel, aoVoltar: () -> Unit) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // REQUISITO (opcionais): o nome da quadra só existe depois que a partida carregou
+    val placar: Placar? = (estado as? EstadoPlacar.EmAndamento)?.placar
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = Cores.TextoPrimario,
         modifier = Modifier.fundoQuadra(),
         topBar = {
             BarraSuperior(
                 titulo = stringResource(R.string.placar_titulo),
-                subtitulo = nomeQuadra, // String? — só aparece se veio na navegação
+                subtitulo = placar?.nomeQuadra,
                 aoVoltar = aoVoltar
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item { PainelPlacar(estado) }
+        val modifier = Modifier.padding(padding)
+        when (estado) {
+            EstadoPlacar.Carregando ->
+                EstadoCarregando(stringResource(R.string.carregando_placar), modifier)
 
-            item {
-                // Banner de vitória: aparece só quando há vencedor (?.let)
-                AnimatedVisibility(visible = estado.vencedor != null) {
-                    estado.vencedor?.let { vencedor -> BannerVencedor(vencedor, viewModel::novaPartida, aoVoltar) }
-                }
-            }
+            EstadoPlacar.Erro -> EstadoErro(
+                titulo = stringResource(R.string.erro_quadras_titulo),
+                mensagem = stringResource(R.string.erro_placar_mensagem),
+                aoTentarDeNovo = viewModel::carregar,
+                modifier = modifier
+            )
 
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Lado.entries.forEach { lado ->
-                        BotoesPontos(
-                            lado = lado,
-                            habilitado = estado.emJogo,
-                            podeDesfazer = estado.emJogo && estado.temCesta(lado),
-                            aoMarcar = { pontos -> viewModel.marcarCesta(lado, pontos) },
-                            aoDesfazer = { viewModel.desfazer(lado) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
+            EstadoPlacar.SemSorteio -> EstadoVazio(
+                mensagem = stringResource(R.string.placar_sem_sorteio),
+                textoAcao = stringResource(R.string.botao_voltar_quadra),
+                aoClicarAcao = aoVoltar,
+                modifier = modifier
+            )
 
-            item { Historico(estado) }
-
-            item { TituloSecao(stringResource(R.string.elenco_titulo), Modifier.padding(top = 8.dp)) }
-            Lado.entries.forEach { lado ->
-                val time = estado.time(lado)
-                item(key = "titulo_$lado") {
-                    Text(
-                        "${lado.nome()} · " + stringResource(R.string.placar_nivel_medio, time.nivelMedio),
-                        color = lado.cor(),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                items(time.jogadores, key = { "${lado}_${it.id}" }) { jogador ->
-                    ItemJogador(jogador, cor = lado.cor(), modifier = Modifier.fillMaxWidth())
-                }
+            is EstadoPlacar.EmAndamento -> placar?.let {
+                ConteudoPlacar(it, viewModel, aoVoltar, modifier)
             }
         }
     }
 }
 
 @Composable
-private fun PainelPlacar(estado: PlacarUiState) {
+private fun ConteudoPlacar(
+    placar: Placar,
+    viewModel: PlacarViewModel,
+    aoVoltar: () -> Unit,
+    modifier: Modifier
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { PainelPlacar(placar) }
+
+        item {
+            // Banner de vitória: aparece só quando há vencedor (?.let)
+            AnimatedVisibility(visible = placar.vencedor != null) {
+                placar.vencedor?.let { vencedor -> FaixaVencedor(vencedor, viewModel::novaPartida, aoVoltar) }
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Lado.entries.forEach { lado ->
+                    BotoesPontos(
+                        lado = lado,
+                        habilitado = placar.emJogo,
+                        podeDesfazer = placar.emJogo && placar.temCesta(lado),
+                        aoMarcar = { pontos -> viewModel.marcarCesta(lado, pontos) },
+                        aoDesfazer = { viewModel.desfazer(lado) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        item { Historico(placar) }
+
+        item { TituloSecao(stringResource(R.string.elenco_titulo), Modifier.padding(top = 8.dp)) }
+        Lado.entries.forEach { lado ->
+            val time = placar.time(lado)
+            item(key = "titulo_$lado") {
+                Text(
+                    "${lado.nome()} · " + stringResource(R.string.placar_nivel_medio, time.nivelMedio),
+                    color = lado.cor(),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            items(time.jogadores, key = { "${lado}_${it.id}" }) { jogador ->
+                ItemJogador(jogador, cor = lado.cor(), modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun PainelPlacar(placar: Placar) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -146,9 +184,9 @@ private fun PainelPlacar(estado: PlacarUiState) {
             style = MaterialTheme.typography.labelLarge
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Digitos(estado.laranja, Modifier.weight(1f))
+            Digitos(placar.laranja, Modifier.weight(1f))
             Text(stringResource(R.string.placar_versus), color = Cores.TextoApagado, fontSize = 32.sp)
-            Digitos(estado.azul, Modifier.weight(1f))
+            Digitos(placar.azul, Modifier.weight(1f))
         }
     }
 }
@@ -222,7 +260,7 @@ private fun BotoesPontos(
 }
 
 @Composable
-private fun BannerVencedor(vencedor: Time, aoNovaPartida: () -> Unit, aoVoltar: () -> Unit) {
+private fun FaixaVencedor(vencedor: Time, aoNovaPartida: () -> Unit, aoVoltar: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -246,7 +284,7 @@ private fun BannerVencedor(vencedor: Time, aoNovaPartida: () -> Unit, aoVoltar: 
 }
 
 @Composable
-private fun Historico(estado: PlacarUiState) {
+private fun Historico(placar: Placar) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -256,11 +294,11 @@ private fun Historico(estado: PlacarUiState) {
     ) {
         TituloSecao(stringResource(R.string.historico_titulo))
         Spacer(Modifier.height(6.dp))
-        if (estado.historico.isEmpty()) {
+        if (placar.historico.isEmpty()) {
             Text(stringResource(R.string.historico_vazio), color = Cores.TextoSecundario)
         } else {
             // Últimas cestas, mais recente primeiro, cada linha na cor do time
-            estado.historico.takeLast(MAX_HISTORICO).asReversed().forEach { cesta ->
+            placar.historico.takeLast(MAX_HISTORICO).asReversed().forEach { cesta ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(
                         Modifier

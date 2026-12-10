@@ -1,20 +1,17 @@
 package com.nick.rachao.model
 
-import kotlinx.serialization.Serializable
-
 /** Posição do jogador em quadra. */
-@Serializable
 enum class Posicao { ARMADOR, ALA, PIVO }
 
 /**
- * Jogador (imutável). @Serializable: é salvo como JSON (perfil) e lido do JSON das quadras.
+ * Jogador (modelo de domínio, imutável).
+ * Não conhece JSON: a conversão fica na camada de dados (data/ModelosJson.kt).
  * REQUISITO (opcionais): apelido é String? — quando não existe, fica null.
  */
-@Serializable
 data class Jogador(
     val id: Int,
     val nome: String,
-    val apelido: String? = null,
+    val apelido: String?,
     val posicao: Posicao,
     val nivel: Int
 ) {

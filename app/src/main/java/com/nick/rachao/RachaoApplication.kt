@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.core.content.edit
 import com.nick.rachao.data.Armazenamento
 import com.nick.rachao.data.FonteDeQuadras
-import com.nick.rachao.data.RachaoRepository
+import com.nick.rachao.data.RachaoRepositorio
 
 /**
  * Cria uma única instância do repositório para o app inteiro (injeção de dependência manual).
@@ -13,9 +13,9 @@ import com.nick.rachao.data.RachaoRepository
  */
 class RachaoApplication : Application() {
 
-    val repositorio: RachaoRepository by lazy {
+    val repositorio: RachaoRepositorio by lazy {
         val prefs = getSharedPreferences(ARQUIVO_PREFS, Context.MODE_PRIVATE)
-        RachaoRepository(
+        RachaoRepositorio(
             fonte = FonteDeQuadras {
                 assets.open(ARQUIVO_QUADRAS).bufferedReader().use { it.readText() }
             },

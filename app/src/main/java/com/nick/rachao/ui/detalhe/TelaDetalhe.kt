@@ -1,5 +1,6 @@
 package com.nick.rachao.ui.detalhe
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nick.rachao.R
 import com.nick.rachao.model.Quadra
-import com.nick.rachao.model.Time
 import com.nick.rachao.ui.componentes.BarraSuperior
 import com.nick.rachao.ui.componentes.EstadoCarregando
 import com.nick.rachao.ui.componentes.EstadoErro
@@ -66,13 +66,13 @@ import com.nick.rachao.ui.theme.Cores
 
 /** TELA 3: detalhes da quadra, entrar/sair do racha e sortear os times. */
 @Composable
-fun DetalheScreen(
+fun TelaDetalhe(
     viewModel: DetalheViewModel,
     aoVoltar: () -> Unit,
-    aoAbrirPlacar: (Time, Time, String) -> Unit
+    aoAbrirPlacar: (quadraId: Int) -> Unit
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val avisos = remember { SnackbarHostState() }
     val msgEntrou = stringResource(R.string.msg_entrou)
     val msgSaiu = stringResource(R.string.msg_saiu)
     val msgFalha = stringResource(R.string.erro_participacao)
@@ -81,19 +81,20 @@ fun DetalheScreen(
     LaunchedEffect(viewModel) {
         viewModel.eventos.collect { evento ->
             when (evento) {
-                EventoDetalhe.Entrou -> snackbar.showSnackbar(msgEntrou)
-                EventoDetalhe.Saiu -> snackbar.showSnackbar(msgSaiu)
-                EventoDetalhe.FalhaAoSalvar -> snackbar.showSnackbar(msgFalha)
-                is EventoDetalhe.AbrirPlacar -> abrirPlacar(evento.laranja, evento.azul, evento.nomeQuadra)
+                EventoDetalhe.Entrou -> avisos.showSnackbar(msgEntrou)
+                EventoDetalhe.Saiu -> avisos.showSnackbar(msgSaiu)
+                EventoDetalhe.FalhaAoSalvar -> avisos.showSnackbar(msgFalha)
+                is EventoDetalhe.AbrirPlacar -> abrirPlacar(evento.quadraId)
             }
         }
     }
 
-    val sucesso = estado as? DetalheUiState.Sucesso
+    val sucesso = estado as? EstadoDetalhe.Sucesso
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = Cores.TextoPrimario,
         modifier = Modifier.fundoQuadra(),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(avisos) },
         topBar = {
             BarraSuperior(
                 titulo = stringResource(R.string.detalhe_titulo),
@@ -113,24 +114,24 @@ fun DetalheScreen(
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (val atual = estado) {
-            DetalheUiState.Carregando ->
+            EstadoDetalhe.Carregando ->
                 EstadoCarregando(stringResource(R.string.carregando_quadra), modifier)
 
-            DetalheUiState.Erro -> EstadoErro(
+            EstadoDetalhe.Erro -> EstadoErro(
                 titulo = stringResource(R.string.erro_quadras_titulo),
                 mensagem = stringResource(R.string.erro_quadras_mensagem),
                 aoTentarDeNovo = viewModel::carregar,
                 modifier = modifier
             )
 
-            DetalheUiState.NaoEncontrada -> EstadoVazio(
+            EstadoDetalhe.NaoEncontrada -> EstadoVazio(
                 mensagem = stringResource(R.string.erro_quadra_nao_encontrada),
                 textoAcao = stringResource(R.string.cd_voltar),
                 aoClicarAcao = aoVoltar,
                 modifier = modifier
             )
 
-            is DetalheUiState.Sucesso -> ConteudoDetalhe(atual.quadra, modifier)
+            is EstadoDetalhe.Sucesso -> ConteudoDetalhe(atual.quadra, modifier)
         }
     }
 }
@@ -155,7 +156,7 @@ private fun ConteudoDetalhe(quadra: Quadra, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TituloSecao(stringResource(R.string.confirmados_titulo), Modifier.weight(1f))
                 Text(
-                    stringResource(R.string.jogadores_contagem, quadra.confirmados.size, quadra.vagas),
+                    pluralStringResource(R.plurals.jogadores_contagem, quadra.vagas, quadra.confirmados.size, quadra.vagas),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -264,7 +265,7 @@ private fun BlocoRegras(regras: String) {
 
 @Composable
 private fun BarraDeAcoes(
-    estado: DetalheUiState.Sucesso,
+    estado: EstadoDetalhe.Sucesso,
     aoAlternar: () -> Unit,
     aoSortear: () -> Unit
 ) {
@@ -279,6 +280,9 @@ private fun BarraDeAcoes(
             if (estado.podeSortear) {
                 OutlinedButton(
                     onClick = aoSortear,
+                    enabled = !estado.salvando,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Cores.LaranjaBola),
+                    border = BorderStroke(1.dp, Cores.LaranjaBola),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {

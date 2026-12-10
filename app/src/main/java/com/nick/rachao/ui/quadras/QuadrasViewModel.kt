@@ -2,7 +2,7 @@ package com.nick.rachao.ui.quadras
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nick.rachao.data.RachaoRepository
+import com.nick.rachao.data.RachaoRepositorio
 import com.nick.rachao.model.Jogador
 import com.nick.rachao.model.Quadra
 import com.nick.rachao.model.TipoQuadra
@@ -27,7 +27,7 @@ sealed interface ConteudoQuadras {
     data class Sucesso(val quadras: List<Quadra>, val rolandoAgora: Int) : ConteudoQuadras
 }
 
-data class QuadrasUiState(
+data class EstadoQuadras(
     val conteudo: ConteudoQuadras = ConteudoQuadras.Carregando,
     val filtro: TipoQuadra? = null, // null = "Todas"
     val perfil: Jogador? = null,
@@ -39,7 +39,7 @@ data class QuadrasUiState(
 /** Situação da carga (independente do filtro). */
 private enum class Carga { CARREGANDO, ERRO, PRONTA }
 
-class QuadrasViewModel(private val repositorio: RachaoRepository) : ViewModel() {
+class QuadrasViewModel(private val repositorio: RachaoRepositorio) : ViewModel() {
 
     private val carga = MutableStateFlow(Carga.CARREGANDO)
     private val filtro = MutableStateFlow<TipoQuadra?>(null)
@@ -48,7 +48,7 @@ class QuadrasViewModel(private val repositorio: RachaoRepository) : ViewModel() 
     private data class Atualizacao(val emAndamento: Boolean = false, val falhou: Boolean = false)
 
     /** Estado único da tela, combinando os fluxos do repositório com os do ViewModel. */
-    val estado: StateFlow<QuadrasUiState> = combine(
+    val estado: StateFlow<EstadoQuadras> = combine(
         carga,
         filtro,
         atualizacao,
@@ -60,12 +60,12 @@ class QuadrasViewModel(private val repositorio: RachaoRepository) : ViewModel() 
             quadras == null -> ConteudoQuadras.Erro
             else -> {
                 // filter cria uma NOVA lista; os dados originais nunca são alterados
-                val filtradas = quadras.filter { filtro == null || it.tipo == filtro }
+                val filtradas = quadras.values.filter { filtro == null || it.tipo == filtro }
                 if (filtradas.isEmpty()) ConteudoQuadras.Vazio
                 else ConteudoQuadras.Sucesso(filtradas, filtradas.count { it.rolandoAgora })
             }
         }
-        QuadrasUiState(
+        EstadoQuadras(
             conteudo = conteudo,
             filtro = filtro,
             perfil = perfil,
@@ -73,7 +73,7 @@ class QuadrasViewModel(private val repositorio: RachaoRepository) : ViewModel() 
             erroAoAtualizar = atualizacao.falhou,
             simularFalha = simularFalha
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuadrasUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoQuadras())
 
     init {
         carregar()
@@ -92,6 +92,12 @@ class QuadrasViewModel(private val repositorio: RachaoRepository) : ViewModel() 
                 Carga.ERRO // a mensagem técnica não vai para a tela nem para o log
             }
         }
+    }
+
+    /** "Recarregar" do menu: descarta a lista e carrega do zero (loading em tela cheia). */
+    fun recarregar() {
+        repositorio.descartarCatalogo()
+        carregar()
     }
 
     /** "Puxar para atualizar": mantém a lista na tela e avisa se falhar. */

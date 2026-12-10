@@ -1,11 +1,10 @@
 package com.nick.rachao.model
 
 /** Tipo da quadra, usado nos chips de filtro da tela de quadras. */
-@kotlinx.serialization.Serializable
 enum class TipoQuadra { COBERTA, AO_AR_LIVRE }
 
 /**
- * Quadra já "montada" para a interface (com a lista de jogadores confirmados).
+ * Quadra (modelo de domínio) já com a lista de jogadores confirmados.
  * REQUISITO (opcionais):
  *  - temIluminacao: Boolean? -> null = "Não informado"
  *  - regrasDaCasa: String?   -> null = o bloco "Regras da casa" não aparece
