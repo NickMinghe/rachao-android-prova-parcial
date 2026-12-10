@@ -17,9 +17,9 @@ O projeto **não usa chaves de API, senhas nem backend**: não é necessário ne
 
 1. Clone o repositório:
    ```bash
-   git clone https://github.com/NickMinghe/rachao-android.git
+   git clone https://github.com/NickMinghe/rachao-android-prova-final.git
    ```
-2. No Android Studio, use **File › Open** e selecione a pasta `rachao-android`.
+2. No Android Studio, use **File › Open** e selecione a pasta `rachao-android-prova-final`.
 3. Aguarde o **Gradle Sync** terminar (o `local.properties` com o caminho do SDK é gerado automaticamente).
 4. Selecione um emulador em **Device Manager** (API 24+) ou conecte um celular com depuração USB.
 5. Clique em **Run ▶** (`Shift + F10`) com a configuração `app`.
